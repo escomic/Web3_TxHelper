@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BlockChain Dev Tool</title>
+  <script src="https://cdn.jsdelivr.net/npm/web3@4/dist/web3.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #252836;
+      --border: #2e3146;
+      --accent: #6c63ff;
+      --accent-hover: #8078ff;
+      --success: #22c55e;
+      --error: #ef4444;
+      --warn: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 32px;
+      color: var(--text);
+    }
+    h1 span { color: var(--accent); }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: 'Courier New', monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .input-row > div { flex: 1; }
+
+    .btn {
+      padding: 10px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 8px 14px; font-size: 0.8rem; }
+
+    .result-box {
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+      display: none;
+    }
+    .result-box.show { display: block; }
+    .result-box.success { border-color: var(--success); color: var(--success); }
+    .result-box.error   { border-color: var(--error);   color: var(--error);   }
+
+    .field-group { margin-bottom: 14px; }
+    .field-group:last-child { margin-bottom: 0; }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+    .info-row .key  { font-size: 0.8rem; color: var(--muted); flex-shrink: 0; }
+    .info-row .val  { font-family: 'Courier New', monospace; font-size: 0.85rem; word-break: break-all; text-align: right; }
+
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .network-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.connected { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .dot.error     { background: var(--error); }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    .balance-display {
+      text-align: center;
+      padding: 20px;
+    }
+    .balance-amount {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .balance-symbol {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .toggle-pk {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0 4px;
+      margin-left: 6px;
+    }
+    .toggle-pk:hover { color: var(--text); }
+
+    .section-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .preset-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .preset-btn {
+      padding: 6px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: rgba(108, 99, 255, 0.15);
+      color: var(--accent);
+    }
+
+    /* ── BottomSheet ──────────────────────────────────────────────────────── */
+    .bs-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 99;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .bs-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bs {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0;
+      z-index: 100;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .bs.open {
+      transform: translateY(0);
+    }
+
+    .bs-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 10px auto 0;
+      flex-shrink: 0;
+    }
+
+    .bs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .bs-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .bs-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.15s;
+    }
+    .bs-close:hover { color: var(--text); }
+
+    .bs-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .label-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-label {
+      padding: 2px 10px;
+      background: rgba(108, 99, 255, 0.15);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-label:hover { background: rgba(108, 99, 255, 0.3); }
+
+    /* ── ABI 인코더 ───────────────────────────────────────────────────────── */
+    .abi-section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .abi-func-row,
+    .abi-arg-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .abi-select {
+      width: 160px;
+      flex-shrink: 0;
+      padding: 9px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238892a4' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+    }
+    .abi-select:focus { border-color: var(--accent); }
+    .abi-input {
+      flex: 1;
+      padding: 9px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: 'Courier New', monospace;
+      outline: none;
+    }
+    .abi-input:focus { border-color: var(--accent); }
+    .abi-remove-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .abi-remove-btn:hover { border-color: var(--error); color: var(--error); }
+    .abi-add-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid var(--success);
+      border-radius: 20px;
+      color: var(--success);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-top: 4px;
+    }
+    .abi-add-btn:hover { background: rgba(34, 197, 94, 0.28); }
+    .abi-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .abi-result-box {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.8rem;
+      word-break: break-all;
+      color: var(--muted);
+      display: none;
+    }
+    .abi-result-box.show { display: block; }
+    .abi-result-box.error { border-color: var(--error); color: var(--error); }
+    .abi-result-box.success { border-color: var(--success); color: var(--success); }
+
+    /* ── 사이드바 ─────────────────────────────────────────────────────────── */
+    .sidebar-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 101;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .sidebar-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 110;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .converter-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 113;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .converter-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: 300px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 111;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .sidebar.open { transform: translateX(0); }
+
+    .converter-sidebar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: 300px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 114;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .converter-sidebar.open { transform: translateX(0); }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sidebar-header-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .sidebar-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.15s;
+    }
+    .sidebar-close:hover { color: var(--text); }
+
+    .sb-tab {
+      flex: 1;
+      padding: 12px 0;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+    .sb-tab:hover { color: var(--text); }
+    .sb-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .sidebar-add-form {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sidebar-add-form input {
+      width: 100%;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: 'Courier New', monospace;
+      outline: none;
+    }
+    .sidebar-add-form input:focus { border-color: var(--accent); }
+    .sidebar-add-btn {
+      padding: 8px;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .sidebar-add-btn:hover { background: var(--accent-hover); }
+
+    .sidebar-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sidebar-empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 24px;
+    }
+
+    .token-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .token-card-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .token-card-addr {
+      font-family: 'Courier New', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+    .token-card-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .tc-btn {
+      flex: 1;
+      padding: 5px 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .tc-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tc-btn.danger:hover { border-color: var(--error); color: var(--error); }
+  </style>
+</head>
+<body>
+  <button class="sidebar-toggle" onclick="openSidebar()">⭐ 즐겨찾기</button>
+  <button class="sidebar-toggle" style="right:120px;" onclick="openUnitConverter()">🔄 변환기</button>
+  <h1><span>⬡</span> BlockChain Dev Tool</h1>
+
+  <div class="container">
+
+    <!-- 1. 개인키 섹션 -->
+    <div class="card">
+      <div class="card-title">1. 개인키 / 지갑 주소</div>
+
+      <div class="field-group">
+        <label>
+          개인키 (Private Key)
+          <button class="toggle-pk" id="togglePk" onclick="togglePkVisibility()">👁 보기</button>
+        </label>
+        <div class="input-row">
+          <div>
+            <input type="password" id="privateKey" placeholder="0x..." />
+          </div>
+          <button class="btn" onclick="deriveAddress()">주소 확인</button>
+        </div>
+      </div>
+
+      <div id="walletInfo" style="display:none">
+        <div class="divider"></div>
+        <div class="info-row">
+          <span class="key">주소</span>
+          <span class="val" id="walletAddress">-</span>
+          <button class="copy-btn" onclick="copyText('walletAddress')">복사</button>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">개인키</span>
+          <span class="val" id="walletPk">-</span>
+          <button class="copy-btn" onclick="copyText('walletPk')">복사</button>
+        </div>
+      </div>
+
+      <div id="pkError" class="result-box error"></div>
+    </div>
+
+    <!-- 2. 노드 연결 섹션 -->
+    <div class="card">
+      <div class="card-title">2. 노드 연결 / 잔고 확인</div>
+
+      <div class="preset-group">
+        <button class="preset-btn" onclick="applyPreset(0)">WEMIX Mainnet</button>
+        <button class="preset-btn" onclick="applyPreset(1)">WEMIX Testnet</button>
+        <button class="preset-btn" onclick="applyPreset(2)">StableNet Testnet</button>
+      </div>
+
+      <div class="field-group">
+        <label>RPC 노드 주소</label>
+        <input type="text" id="rpcUrl" placeholder="https://mainnet.infura.io/v3/..." />
+      </div>
+
+      <div class="field-group">
+        <label>체인 ID (선택 — 입력 시 검증)</label>
+        <input type="text" id="chainId" placeholder="1 (Ethereum Mainnet)" />
+      </div>
+
+      <div class="section-actions">
+        <button class="btn" onclick="connectNode()">연결 / 정보 확인</button>
+        <button class="btn btn-sm" style="background:var(--surface2); border:1px solid var(--border);" onclick="checkBalance()">잔고 확인</button>
+      </div>
+
+      <div id="networkInfo" style="display:none; margin-top:14px;">
+        <div class="divider"></div>
+        <div class="info-row">
+          <span class="key">상태</span>
+          <span class="val">
+            <span class="network-status">
+              <span class="dot connected"></span>
+              <span id="netStatus">연결됨</span>
+            </span>
+          </span>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">체인 ID</span>
+          <span class="val" id="netChainId">-</span>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">최신 블록</span>
+          <span class="val" id="netBlock">-</span>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">Gas Price</span>
+          <span class="val" id="netGasPrice">-</span>
+        </div>
+      </div>
+
+      <div id="balanceSection" style="display:none; margin-top:14px;">
+        <div class="divider"></div>
+        <div class="balance-display">
+          <div class="balance-amount" id="balanceAmount">0</div>
+          <div class="balance-symbol" id="balanceSymbol">ETH</div>
+        </div>
+        <div class="info-row">
+          <span class="key">주소</span>
+          <span class="val" id="balanceAddress">-</span>
+        </div>
+      </div>
+
+      <div id="nodeError" class="result-box error"></div>
+    </div>
+
+    <!-- 3. ERC20 토큰 잔고 섹션 -->
+    <div class="card">
+      <div class="card-title">3. ERC20 토큰 잔고</div>
+
+      <div class="field-group">
+        <label>토큰 컨트랙트 주소</label>
+        <div class="input-row">
+          <div>
+            <input type="text" id="tokenAddress" placeholder="0x..." />
+          </div>
+          <button class="btn" onclick="checkTokenBalance()">잔고 확인</button>
+        </div>
+      </div>
+
+      <div id="tokenBalanceSection" style="display:none; margin-top:14px;">
+        <div class="divider"></div>
+        <div class="balance-display">
+          <div class="balance-amount" id="tokenBalanceAmount">0</div>
+          <div class="balance-symbol" id="tokenBalanceSymbol">-</div>
+        </div>
+        <div class="info-row">
+          <span class="key">토큰명</span>
+          <span class="val" id="tokenName">-</span>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">컨트랙트</span>
+          <span class="val" id="tokenContract">-</span>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">지갑 주소</span>
+          <span class="val" id="tokenWalletAddress">-</span>
+        </div>
+      </div>
+
+      <div id="tokenError" class="result-box error"></div>
+    </div>
+
+    <!-- 4. eth_call 섹션 -->
+    <div class="card">
+      <div class="card-title">4. eth_call</div>
+
+      <div class="field-group">
+        <label>To (컨트랙트 주소) <span style="color:var(--error)">*</span></label>
+        <input type="text" id="callTo" placeholder="0x..." />
+      </div>
+
+      <div class="field-group">
+        <label>
+          <span class="label-action">
+            Data (calldata hex) <span style="color:var(--error)">*</span>
+            <button class="btn-label" onclick="openBottomSheet('ABI 인코더', 'abiEncoder', 'callData')">생성</button>
+          </span>
+        </label>
+        <input type="text" id="callData" placeholder="0x..." />
+      </div>
+
+      <div class="field-group">
+        <label>From (호출자 주소, 선택)</label>
+        <div class="input-row">
+          <div>
+            <input type="text" id="callFrom" placeholder="0x... (비워두면 지갑 주소 사용)" />
+          </div>
+          <button class="btn btn-sm" style="background:var(--surface2); border:1px solid var(--border);" onclick="fillFromWallet()">지갑 주소</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:14px;">
+        <div class="field-group" style="flex:1">
+          <label>Value (wei, 선택)</label>
+          <input type="text" id="callValue" placeholder="0" />
+        </div>
+        <div class="field-group" style="flex:1">
+          <label>Gas (선택)</label>
+          <input type="text" id="callGas" placeholder="예: 300000" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Block</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <button class="preset-btn active" id="blockTag-latest"   onclick="selectBlockTag('latest')">latest</button>
+          <button class="preset-btn"        id="blockTag-earliest" onclick="selectBlockTag('earliest')">earliest</button>
+          <button class="preset-btn"        id="blockTag-pending"  onclick="selectBlockTag('pending')">pending</button>
+          <button class="preset-btn"        id="blockTag-number"   onclick="selectBlockTag('number')">블록 번호</button>
+        </div>
+        <input type="text" id="callBlockNumber" placeholder="블록 번호 입력" style="display:none;" />
+      </div>
+
+      <div class="section-actions">
+        <button class="btn" onclick="doEthCall()">eth_call 실행</button>
+        <button class="btn" style="background:var(--surface2); border:1px solid var(--border);" onclick="clearEthCallForm()">클리어</button>
+      </div>
+
+      <div id="callResultSection" style="display:none; margin-top:14px;">
+        <div class="divider"></div>
+        <div class="info-row" style="flex-direction:column; align-items:flex-start; gap:6px;">
+          <span class="key">Result (raw hex)</span>
+          <span class="val" id="callResult" style="text-align:left; width:100%; word-break:break-all;"></span>
+        </div>
+      </div>
+
+      <div id="callError" class="result-box error"></div>
+    </div>
+
+    <!-- 5. 트랜잭션 정보 섹션 -->
+    <div class="card">
+      <div class="card-title">5. 트랜잭션 정보</div>
+
+      <div class="field-group">
+        <label>From (발신자 주소)</label>
+        <input type="text" id="signFrom" placeholder="0x..." readonly style="background:var(--surface2); cursor:default;" />
+      </div>
+
+      <div class="field-group">
+        <label>To (수신 주소) <span style="color:var(--error)">*</span></label>
+        <input type="text" id="signTo" placeholder="0x..." />
+      </div>
+
+      <div class="field-group">
+        <label>
+          <span class="label-action">
+            Data (calldata hex, 선택)
+            <button class="btn-label" onclick="openBottomSheet('ABI 인코더', 'abiEncoder', 'signData')">생성</button>
+          </span>
+        </label>
+        <input type="text" id="signData" placeholder="0x" />
+      </div>
+
+      <div class="field-group">
+        <label>Value (wei)</label>
+        <input type="text" id="signValue" placeholder="0" />
+      </div>
+
+      <div style="display:flex; gap:14px;">
+        <div class="field-group" style="flex:1">
+          <label>
+            <span class="label-action">
+              maxFeePerGas (Wei) <span style="color:var(--error)">*</span>
+              <button class="btn-label" onclick="fetchGasFees()">노드 조회</button>
+            </span>
+          </label>
+          <input type="text" id="signMaxFee" placeholder="예: 100000000000" />
+        </div>
+        <div class="field-group" style="flex:1">
+          <label>maxPriorityFeePerGas (Wei) <span style="color:var(--error)">*</span></label>
+          <input type="text" id="signMaxPrio" placeholder="예: 2000000000" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:14px;">
+        <div class="field-group" style="flex:1">
+          <label>Nonce <span style="color:var(--error)">*</span></label>
+          <div class="input-row">
+            <div>
+              <input type="text" id="signNonce" placeholder="예: 0" />
+            </div>
+            <button class="btn btn-sm" style="background:var(--surface2); border:1px solid var(--border);" onclick="fillNonce()">자동 조회</button>
+          </div>
+        </div>
+        <div class="field-group" style="flex:1">
+          <label>Chain ID <span style="color:var(--error)">*</span></label>
+          <div class="input-row">
+            <div>
+              <input type="text" id="signChainId" placeholder="예: 1" />
+            </div>
+            <button class="btn btn-sm" style="background:var(--surface2); border:1px solid var(--border);" onclick="fillChainId()">자동 입력</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Gas Limit (선택)</label>
+        <input type="text" id="signGas" placeholder="자동 조회 또는 수동 입력" oninput="updateSignTxButtonState()" />
+      </div>
+
+      <div class="section-actions">
+        <button class="btn" style="background:var(--surface2); border:1px solid var(--border);" onclick="estimateGas()">예상 가스비 조회</button>
+        <button class="btn" id="signTxBtn" onclick="signTx()" disabled>트랜잭션 서명</button>
+        <button class="btn" style="background:var(--surface2); border:1px solid var(--border);" onclick="clearSignForm()">클리어</button>
+      </div>
+
+      <div id="signResultSection" style="display:none; margin-top:14px;">
+        <div class="divider"></div>
+        <div class="info-row" style="flex-direction:column; align-items:flex-start; gap:6px;">
+          <span class="key">Signed Raw Transaction</span>
+          <span class="val" id="signRawTx" style="text-align:left; width:100%; word-break:break-all;"></span>
+          <button class="copy-btn" style="align-self:flex-end;" onclick="copyText('signRawTx')">복사</button>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">Transaction Hash</span>
+          <span class="val" id="signTxHash" style="word-break:break-all;"></span>
+          <button class="copy-btn" onclick="copyText('signTxHash')">복사</button>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">v</span>
+          <span class="val" id="signV" style="word-break:break-all;"></span>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">r</span>
+          <span class="val" id="signR" style="word-break:break-all;"></span>
+        </div>
+        <div class="info-row" style="margin-top:8px">
+          <span class="key">s</span>
+          <span class="val" id="signS" style="word-break:break-all;"></span>
+        </div>
+        <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+          <button class="btn" style="width:100%;" onclick="sendSignedTx()">트랜잭션 전송</button>
+        </div>
+      </div>
+
+      <div id="signError" class="result-box error"></div>
+    </div>
+
+  </div>
+
+  <!-- 사이드바 -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-header-title">⭐ 즐겨찾기</span>
+      <button class="sidebar-close" onclick="closeSidebar()">✕</button>
+    </div>
+    <!-- 탭 -->
+    <div style="display:flex; gap:0; border-bottom:1px solid var(--border); padding:0 12px;">
+      <button id="sbTab-eoa" class="sb-tab active" onclick="switchSidebarTab('eoa')">EOA</button>
+      <button id="sbTab-contracts" class="sb-tab" onclick="switchSidebarTab('contracts')">CA</button>
+      <button id="sbTab-privatekeys" class="sb-tab" onclick="switchSidebarTab('privatekeys')">개인키</button>
+    </div>
+
+    <!-- EOA 탭 -->
+    <div id="sbContent-eoa" style="display:flex; flex-direction:column; flex:1;">
+      <div class="sidebar-add-form">
+        <input type="text" id="sbEoaName" placeholder="이름  (예: 지갑1)" />
+        <input type="text" id="sbEoaAddr" placeholder="주소  0x..." />
+        <button class="sidebar-add-btn" onclick="addFavoriteEOA()">＋ 추가</button>
+      </div>
+      <div class="sidebar-list" id="sbEoaList"></div>
+    </div>
+
+    <!-- CA 탭 -->
+    <div id="sbContent-contracts" style="display:none; flex-direction:column; flex:1;">
+      <div class="sidebar-add-form">
+        <input type="text" id="sbContractName" placeholder="이름  (예: USDT)" />
+        <input type="text" id="sbContractAddr" placeholder="컨트랙트 주소  0x..." />
+        <button class="sidebar-add-btn" onclick="addFavoriteContract()">＋ 추가</button>
+      </div>
+      <div class="sidebar-list" id="sbContractList"></div>
+    </div>
+
+    <!-- 개인키 탭 -->
+    <div id="sbContent-privatekeys" style="display:none; flex-direction:column; flex:1;">
+      <div class="sidebar-add-form">
+        <input type="text" id="sbPkName" placeholder="이름  (예: 지갑1)" />
+        <input type="password" id="sbPkValue" placeholder="개인키  0x..." />
+        <button class="sidebar-add-btn" onclick="addFavoritePrivateKey()">＋ 추가</button>
+      </div>
+      <div class="sidebar-list" id="sbPrivateKeyList"></div>
+    </div>
+  </div>
+
+  <!-- 변환기 슬라이드 -->
+  <div class="converter-overlay" id="converterOverlay" onclick="closeUnitConverter()"></div>
+  <div class="converter-sidebar" id="converterSidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-header-title">🔄 단위 변환기</span>
+      <button class="sidebar-close" onclick="closeUnitConverter()">✕</button>
+    </div>
+    <div class="sidebar-list" style="padding:16px; overflow-y:auto;">
+      <!-- Wei to Ether -->
+      <div style="margin-bottom:20px;">
+        <div style="font-size:0.78rem; font-weight:600; color:var(--muted); margin-bottom:8px;">Wei → Ether</div>
+        <div style="display:flex; gap:10px; margin-bottom:8px;">
+          <input type="text" id="cvWei" placeholder="Wei 입력" oninput="convertWeiToEther()"
+                 style="flex:1; padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:0.82rem; font-family:'Courier New',monospace; outline:none;" />
+          <button class="copy-btn" style="flex-shrink:0;" onclick="navigator.clipboard.writeText(document.getElementById('cvWei').value).then(() => {const btn=event.target; const orig=btn.textContent; btn.textContent='✓'; setTimeout(()=>btn.textContent=orig, 1200);})">복사</button>
+        </div>
+        <div style="padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-family:'Courier New',monospace; font-size:0.82rem; color:var(--muted); word-break:break-all;">
+          <span id="cvEtherResult">-</span>
+        </div>
+      </div>
+
+      <!-- Ether to Wei -->
+      <div style="margin-bottom:20px;">
+        <div style="font-size:0.78rem; font-weight:600; color:var(--muted); margin-bottom:8px;">Ether → Wei</div>
+        <div style="display:flex; gap:10px; margin-bottom:8px;">
+          <input type="text" id="cvEther" placeholder="Ether 입력" oninput="convertEtherToWei()"
+                 style="flex:1; padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:0.82rem; font-family:'Courier New',monospace; outline:none;" />
+          <button class="copy-btn" style="flex-shrink:0;" onclick="navigator.clipboard.writeText(document.getElementById('cvWeiResult').textContent).then(() => {const btn=event.target; const orig=btn.textContent; btn.textContent='✓'; setTimeout(()=>btn.textContent=orig, 1200);})">복사</button>
+        </div>
+        <div style="padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-family:'Courier New',monospace; font-size:0.82rem; color:var(--muted); word-break:break-all;">
+          <span id="cvWeiResult">-</span>
+        </div>
+      </div>
+
+      <!-- Gwei to Wei -->
+      <div>
+        <div style="font-size:0.78rem; font-weight:600; color:var(--muted); margin-bottom:8px;">Gwei → Wei</div>
+        <div style="display:flex; gap:10px; margin-bottom:8px;">
+          <input type="text" id="cvGwei" placeholder="Gwei 입력" oninput="convertGweiToWei()"
+                 style="flex:1; padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:0.82rem; font-family:'Courier New',monospace; outline:none;" />
+          <button class="copy-btn" style="flex-shrink:0;" onclick="navigator.clipboard.writeText(document.getElementById('cvGweiWeiResult').textContent).then(() => {const btn=event.target; const orig=btn.textContent; btn.textContent='✓'; setTimeout(()=>btn.textContent=orig, 1200);})">복사</button>
+        </div>
+        <div style="padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-family:'Courier New',monospace; font-size:0.82rem; color:var(--muted); word-break:break-all;">
+          <span id="cvGweiWeiResult">-</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BottomSheet -->
+  <div class="bs-overlay" id="bsOverlay" onclick="closeBottomSheet()"></div>
+  <div class="bs" id="bs">
+    <div class="bs-handle"></div>
+    <div class="bs-header">
+      <span class="bs-title" id="bsTitle"></span>
+      <button class="bs-close" onclick="closeBottomSheet()">✕</button>
+    </div>
+    <div class="bs-body" id="bsBody"></div>
+  </div>
+
+  <!-- BottomSheet 콘텐츠: ABI 인코더 (hidden template) -->
+  <template id="tpl-abiEncoder">
+    <!-- Function -->
+    <div class="abi-section-label">Function</div>
+    <div class="abi-func-row">
+      <input type="text" class="abi-input" id="abiFuncName"
+             placeholder="함수 이름 입력 (예: balanceOf)" />
+    </div>
+
+    <!-- Arguments -->
+    <div id="abiArgs"></div>
+
+    <!-- Add argument -->
+    <button class="abi-add-btn" onclick="addAbiArg()">＋ Add argument</button>
+
+    <!-- 인코딩 결과 -->
+    <div id="abiResultBox" class="abi-result-box"></div>
+
+    <!-- 액션 -->
+    <div class="abi-actions">
+      <button class="btn" onclick="encodeAndApply()">인코딩 & 적용</button>
+    </div>
+  </template>
+
+  <!-- BottomSheet 콘텐츠: 단위 변환기 (hidden template) -->
+  <template id="tpl-unitConverter">
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <!-- Wei to Ether -->
+      <div>
+        <div class="abi-section-label">Wei → Ether</div>
+        <div style="display:flex; gap:10px;">
+          <input type="text" class="abi-input" id="converterWei" placeholder="Wei 입력"
+                 oninput="convertWeiToEther()" />
+          <button class="copy-btn" style="flex-shrink:0;" onclick="copyText('converterWei')">복사</button>
+        </div>
+        <div style="margin-top:8px; padding:12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-family:'Courier New',monospace; font-size:0.85rem; color:var(--muted); word-break:break-all; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span id="converterEtherResult">-</span>
+          <button class="copy-btn" style="flex-shrink:0;" onclick="copyText('converterEtherResult')">복사</button>
+        </div>
+      </div>
+
+      <!-- Ether to Wei -->
+      <div>
+        <div class="abi-section-label">Ether → Wei</div>
+        <div style="display:flex; gap:10px;">
+          <input type="text" class="abi-input" id="converterEther" placeholder="Ether 입력"
+                 oninput="convertEtherToWei()" />
+          <button class="copy-btn" style="flex-shrink:0;" onclick="copyText('converterEther')">복사</button>
+        </div>
+        <div style="margin-top:8px; padding:12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-family:'Courier New',monospace; font-size:0.85rem; color:var(--muted); word-break:break-all; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span id="converterWeiResult">-</span>
+          <button class="copy-btn" style="flex-shrink:0;" onclick="copyText('converterWeiResult')">복사</button>
+        </div>
+      </div>
+
+      <!-- Gwei to Wei -->
+      <div>
+        <div class="abi-section-label">Gwei → Wei</div>
+        <div style="display:flex; gap:10px;">
+          <input type="text" class="abi-input" id="converterGwei" placeholder="Gwei 입력"
+                 oninput="convertGweiToWei()" />
+          <button class="copy-btn" style="flex-shrink:0;" onclick="copyText('converterGwei')">복사</button>
+        </div>
+        <div style="margin-top:8px; padding:12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-family:'Courier New',monospace; font-size:0.85rem; color:var(--muted); word-break:break-all; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span id="converterGweiWeiResult">-</span>
+          <button class="copy-btn" style="flex-shrink:0;" onclick="copyText('converterGweiWeiResult')">복사</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const PRESETS = [
+      { label: 'WEMIX Mainnet',     rpc: 'https://api.wemix.com/',              chainId: '1111' },
+      { label: 'WEMIX Testnet',     rpc: 'https://api.test.wemix.com/',         chainId: '1112' },
+      { label: 'StableNet Testnet', rpc: 'https://api.test.stablenet.network/', chainId: '8283' },
+    ];
+
+    function applyPreset(index) {
+      const p = PRESETS[index];
+      document.getElementById('rpcUrl').value  = p.rpc;
+      document.getElementById('chainId').value = p.chainId;
+
+      document.querySelectorAll('.preset-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+    }
+
+    let web3   = null;
+    let wallet = null;
+    let abiEncoderTargetField = 'callData'; // ABI 인코더 결과 저장 위치 (기본: 4번 callData)
+
+    // ── RPC 로깅 ────────────────────────────────────────────────────────────
+    let rpcCallCounter = 0;
+
+    function wrapProviderWithLogging(provider) {
+      const originalRequest = provider.request?.bind(provider);
+      if (!originalRequest) return provider;
+
+      provider.request = async (args) => {
+        const callId = ++rpcCallCounter;
+        const method = args.method || args[0];
+        const params = args.params || args[1] || [];
+
+        console.log(
+          `%c[RPC #${callId}] REQUEST%c ${method}`,
+          'color: #0ea5e9; font-weight: bold; padding: 2px 6px; background: rgba(14, 165, 233, 0.1); border-radius: 3px;',
+          'color: #0ea5e9; font-family: monospace;'
+        );
+        console.table(params, ['0', '1', '2']);
+
+        try {
+          const result = await originalRequest(args);
+          console.log(
+            `%c[RPC #${callId}] RESPONSE%c ${method}`,
+            'color: #22c55e; font-weight: bold; padding: 2px 6px; background: rgba(34, 197, 94, 0.1); border-radius: 3px;',
+            'color: #22c55e; font-family: monospace;'
+          );
+          console.log(result);
+          return result;
+        } catch (err) {
+          console.log(
+            `%c[RPC #${callId}] ERROR%c ${method}`,
+            'color: #ef4444; font-weight: bold; padding: 2px 6px; background: rgba(239, 68, 68, 0.1); border-radius: 3px;',
+            'color: #ef4444; font-family: monospace;'
+          );
+          console.error(err);
+          throw err;
+        }
+      };
+
+      return provider;
+    }
+
+    // ── 개인키 섹션 ─────────────────────────────────────────────────────────
+    function togglePkVisibility() {
+      const input = document.getElementById('privateKey');
+      const btn   = document.getElementById('togglePk');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈 숨기기';
+      } else {
+        input.type = 'password';
+        btn.textContent = '👁 보기';
+      }
+    }
+
+    function deriveAddress() {
+      const pkError   = document.getElementById('pkError');
+      const walletInfo = document.getElementById('walletInfo');
+      pkError.className = 'result-box';
+      pkError.style.display = 'none';
+      walletInfo.style.display = 'none';
+
+      let pk = document.getElementById('privateKey').value.trim();
+      if (!pk) { showError('pkError', '개인키를 입력하세요.'); return; }
+      if (!pk.startsWith('0x')) pk = '0x' + pk;
+
+      try {
+        const account = new Web3().eth.accounts.privateKeyToAccount(pk);
+        wallet = { address: account.address, privateKey: account.privateKey };
+        document.getElementById('walletAddress').textContent = wallet.address;
+        document.getElementById('walletPk').textContent      = wallet.privateKey;
+        document.getElementById('signFrom').value            = wallet.address;
+        walletInfo.style.display = 'block';
+      } catch (e) {
+        showError('pkError', '유효하지 않은 개인키입니다: ' + (e.message || String(e)));
+        wallet = null;
+      }
+    }
+
+    // ── 노드 연결 섹션 ───────────────────────────────────────────────────────
+    async function connectNode() {
+      const nodeError      = document.getElementById('nodeError');
+      const networkInfo    = document.getElementById('networkInfo');
+      const balanceSection = document.getElementById('balanceSection');
+      nodeError.className = 'result-box';
+      nodeError.style.display = 'none';
+      networkInfo.style.display = 'none';
+      balanceSection.style.display = 'none';
+
+      const rpc     = document.getElementById('rpcUrl').value.trim();
+      const chainIn = document.getElementById('chainId').value.trim();
+
+      if (!rpc) { showError('nodeError', 'RPC 노드 주소를 입력하세요.'); return; }
+
+      try {
+        const instance = new Web3(rpc);
+
+        // RPC 로깅 활성화
+        wrapProviderWithLogging(instance.provider);
+
+        const timeout = new Promise((_, reject) =>
+          setTimeout(() => reject(Object.assign(new Error('응답 시간 초과 (20초)'), { code: 'TIMEOUT' })), 20000)
+        );
+
+        const [chainId, block, gasPrice] = await Promise.race([
+          Promise.all([
+            instance.eth.getChainId(),
+            instance.eth.getBlockNumber(),
+            instance.eth.getGasPrice(),
+          ]),
+          timeout,
+        ]);
+
+        const onChainId = chainId.toString();
+
+        // 체인 ID 검증
+        if (chainIn && chainIn !== onChainId) {
+          showError('nodeError', `체인 ID 불일치 — 입력: ${chainIn}, 노드 응답: ${onChainId}`);
+          return;
+        }
+
+        web3 = instance;
+
+        document.getElementById('netChainId').textContent  = onChainId;
+        document.getElementById('netBlock').textContent    = '#' + Number(block).toLocaleString();
+        document.getElementById('netGasPrice').textContent =
+          Web3.utils.fromWei(gasPrice, 'gwei') + ' Gwei';
+
+        networkInfo.style.display = 'block';
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('nodeError', '연결 실패' + code + ': ' + (e.message || String(e)));
+        web3 = null;
+      }
+    }
+
+    async function fetchNativeSymbol(chainId) {
+      try {
+        const res = await fetch(
+          `https://raw.githubusercontent.com/ethereum-lists/chains/master/_data/chains/eip155-${chainId}.json`
+        );
+        if (!res.ok) return 'COIN';
+        const data = await res.json();
+        return data?.nativeCurrency?.symbol || 'COIN';
+      } catch {
+        return 'COIN';
+      }
+    }
+
+    async function checkBalance() {
+      const nodeError      = document.getElementById('nodeError');
+      const balanceSection = document.getElementById('balanceSection');
+      nodeError.className = 'result-box';
+      nodeError.style.display = 'none';
+      balanceSection.style.display = 'none';
+
+      if (!web3) {
+        showError('nodeError', '먼저 노드에 연결하세요.');
+        return;
+      }
+      if (!wallet) {
+        showError('nodeError', '먼저 개인키로 주소를 확인하세요.');
+        return;
+      }
+
+      try {
+        const [balanceWei, chainId] = await Promise.all([
+          web3.eth.getBalance(wallet.address),
+          web3.eth.getChainId(),
+        ]);
+
+        const symbol = await fetchNativeSymbol(chainId.toString());
+
+        document.getElementById('balanceAmount').textContent  = parseFloat(Web3.utils.fromWei(balanceWei, 'ether')).toFixed(6);
+        document.getElementById('balanceSymbol').textContent  = symbol;
+        document.getElementById('balanceAddress').textContent = wallet.address;
+        balanceSection.style.display = 'block';
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('nodeError', '잔고 조회 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    // ── ERC20 섹션 ───────────────────────────────────────────────────────────
+    const ERC20_ABI = [
+      { type: 'function', name: 'balanceOf', inputs: [{ name: 'account', type: 'address' }], outputs: [{ type: 'uint256' }], stateMutability: 'view' },
+      { type: 'function', name: 'symbol',    inputs: [],                                      outputs: [{ type: 'string'  }], stateMutability: 'view' },
+      { type: 'function', name: 'decimals',  inputs: [],                                      outputs: [{ type: 'uint8'   }], stateMutability: 'view' },
+      { type: 'function', name: 'name',      inputs: [],                                      outputs: [{ type: 'string'  }], stateMutability: 'view' },
+    ];
+
+    async function checkTokenBalance() {
+      const tokenError          = document.getElementById('tokenError');
+      const tokenBalanceSection = document.getElementById('tokenBalanceSection');
+      tokenError.className = 'result-box';
+      tokenError.style.display = 'none';
+      tokenBalanceSection.style.display = 'none';
+
+      if (!web3) {
+        showError('tokenError', '먼저 2번 섹션에서 노드에 연결하세요.');
+        return;
+      }
+      if (!wallet) {
+        showError('tokenError', '먼저 1번 섹션에서 개인키로 주소를 확인하세요.');
+        return;
+      }
+
+      const tokenAddr = document.getElementById('tokenAddress').value.trim();
+      if (!tokenAddr) { showError('tokenError', '토큰 컨트랙트 주소를 입력하세요.'); return; }
+      if (!web3.utils.isAddress(tokenAddr)) { showError('tokenError', '유효하지 않은 컨트랙트 주소입니다.'); return; }
+
+      try {
+        const contract = new web3.eth.Contract(ERC20_ABI, tokenAddr);
+
+        const [rawBalance, symbol, decimals, name] = await Promise.all([
+          contract.methods.balanceOf(wallet.address).call(),
+          contract.methods.symbol().call(),
+          contract.methods.decimals().call(),
+          contract.methods.name().call(),
+        ]);
+
+        const dec = Number(decimals);
+        const divisor = BigInt(10) ** BigInt(dec);
+        const whole   = rawBalance / divisor;
+        const frac    = rawBalance % divisor;
+        const fracStr = frac.toString().padStart(dec, '0').slice(0, 6);
+        const formatted = dec > 0 ? `${whole}.${fracStr}` : whole.toString();
+
+        document.getElementById('tokenBalanceAmount').textContent  = formatted;
+        document.getElementById('tokenBalanceSymbol').textContent  = symbol;
+        document.getElementById('tokenName').textContent           = name;
+        document.getElementById('tokenContract').textContent       = tokenAddr;
+        document.getElementById('tokenWalletAddress').textContent  = wallet.address;
+        tokenBalanceSection.style.display = 'block';
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('tokenError', 'ERC20 잔고 조회 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    // ── 즐겨찾기 사이드바 ─────────────────────────────────────────────────────
+    const STORAGE_EOAS = 'bdt_favoriteEOAs';
+    const STORAGE_CONTRACTS = 'bdt_favoriteContracts';
+    const STORAGE_PRIVATEKEYS = 'bdt_favoritePrivateKeys';
+
+    function loadFavoriteEOAs() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_EOAS)) || []; }
+      catch { return []; }
+    }
+    function saveFavoriteEOAs(list) {
+      localStorage.setItem(STORAGE_EOAS, JSON.stringify(list));
+    }
+
+    function loadFavoriteContracts() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_CONTRACTS)) || []; }
+      catch { return []; }
+    }
+    function saveFavoriteContracts(list) {
+      localStorage.setItem(STORAGE_CONTRACTS, JSON.stringify(list));
+    }
+
+    function loadFavoritePrivateKeys() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_PRIVATEKEYS)) || []; }
+      catch { return []; }
+    }
+    function saveFavoritePrivateKeys(list) {
+      localStorage.setItem(STORAGE_PRIVATEKEYS, JSON.stringify(list));
+    }
+
+    function openSidebar() {
+      renderEOAList();
+      renderContractList();
+      renderPrivateKeyList();
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('sidebarOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function switchSidebarTab(tab) {
+      document.querySelectorAll('.sb-tab').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      document.getElementById('sbTab-' + tab).classList.add('active');
+
+      document.getElementById('sbContent-eoa').style.display = tab === 'eoa' ? 'flex' : 'none';
+      document.getElementById('sbContent-contracts').style.display = tab === 'contracts' ? 'flex' : 'none';
+      document.getElementById('sbContent-privatekeys').style.display = tab === 'privatekeys' ? 'flex' : 'none';
+    }
+
+    function truncateAddr(addr) {
+      return addr.slice(0, 8) + '...' + addr.slice(-6);
+    }
+
+    // ── EOA 즐겨찾기 ─────────────────────────────────────────────────────────
+    function addFavoriteEOA() {
+      const name = document.getElementById('sbEoaName').value.trim();
+      const addr = document.getElementById('sbEoaAddr').value.trim();
+      if (!name || !addr) return;
+      if (!Web3.utils.isAddress(addr)) {
+        alert('유효하지 않은 주소입니다.');
+        return;
+      }
+      const list = loadFavoriteEOAs();
+      list.unshift({ id: Date.now(), name, address: addr });
+      saveFavoriteEOAs(list);
+      document.getElementById('sbEoaName').value = '';
+      document.getElementById('sbEoaAddr').value = '';
+      renderEOAList();
+    }
+
+    function deleteFavoriteEOA(id) {
+      const list = loadFavoriteEOAs().filter(t => t.id !== id);
+      saveFavoriteEOAs(list);
+      renderEOAList();
+    }
+
+    function applyEOAToCallFrom(address) {
+      document.getElementById('callFrom').value = address;
+      closeSidebar();
+    }
+    function applyEOAToSignTo(address) {
+      document.getElementById('signTo').value = address;
+      closeSidebar();
+    }
+
+    function renderEOAList() {
+      const list = loadFavoriteEOAs();
+      const el   = document.getElementById('sbEoaList');
+      if (!list.length) {
+        el.innerHTML = '<div class="sidebar-empty">저장된 주소가 없습니다.</div>';
+        return;
+      }
+      el.innerHTML = list.map(t => `
+        <div class="token-card">
+          <div class="token-card-name">
+            <span>${t.name}</span>
+          </div>
+          <div class="token-card-addr" title="${t.address}">${truncateAddr(t.address)}</div>
+          <div class="token-card-actions">
+            <button class="tc-btn" onclick="navigator.clipboard.writeText('${t.address}').then(() => {const btn=event.target; const orig=btn.textContent; btn.textContent='✓'; setTimeout(()=>btn.textContent=orig, 1200);})">복사</button>
+            <button class="tc-btn danger" onclick="deleteFavoriteEOA(${t.id})">삭제</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ── 컨트랙트 즐겨찾기 ─────────────────────────────────────────────────────
+    function addFavoriteContract() {
+      const name = document.getElementById('sbContractName').value.trim();
+      const addr = document.getElementById('sbContractAddr').value.trim();
+      if (!name || !addr) return;
+      if (!Web3.utils.isAddress(addr)) {
+        alert('유효하지 않은 컨트랙트 주소입니다.');
+        return;
+      }
+      const list = loadFavoriteContracts();
+      list.unshift({ id: Date.now(), name, address: addr });
+      saveFavoriteContracts(list);
+      document.getElementById('sbContractName').value = '';
+      document.getElementById('sbContractAddr').value = '';
+      renderContractList();
+    }
+
+    function deleteFavoriteContract(id) {
+      const list = loadFavoriteContracts().filter(t => t.id !== id);
+      saveFavoriteContracts(list);
+      renderContractList();
+    }
+
+    function applyContractToErc20(address) {
+      document.getElementById('tokenAddress').value = address;
+      closeSidebar();
+    }
+    function applyContractToCallTo(address) {
+      document.getElementById('callTo').value = address;
+      closeSidebar();
+    }
+
+    function renderContractList() {
+      const list = loadFavoriteContracts();
+      const el   = document.getElementById('sbContractList');
+      if (!list.length) {
+        el.innerHTML = '<div class="sidebar-empty">저장된 컨트랙트가 없습니다.</div>';
+        return;
+      }
+      el.innerHTML = list.map(t => `
+        <div class="token-card">
+          <div class="token-card-name">
+            <span>${t.name}</span>
+          </div>
+          <div class="token-card-addr" title="${t.address}">${truncateAddr(t.address)}</div>
+          <div class="token-card-actions">
+            <button class="tc-btn" onclick="navigator.clipboard.writeText('${t.address}').then(() => {const btn=event.target; const orig=btn.textContent; btn.textContent='✓'; setTimeout(()=>btn.textContent=orig, 1200);})">복사</button>
+            <button class="tc-btn danger" onclick="deleteFavoriteContract(${t.id})">삭제</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ── 개인키 즐겨찾기 ──────────────────────────────────────────────────────
+    function addFavoritePrivateKey() {
+      const name = document.getElementById('sbPkName').value.trim();
+      const value = document.getElementById('sbPkValue').value.trim();
+      if (!name || !value) return;
+      if (!value.startsWith('0x') || value.length < 66) {
+        alert('유효하지 않은 개인키입니다. (0x로 시작하는 64자 hex)');
+        return;
+      }
+      const list = loadFavoritePrivateKeys();
+      list.unshift({ id: Date.now(), name, privateKey: value });
+      saveFavoritePrivateKeys(list);
+      document.getElementById('sbPkName').value = '';
+      document.getElementById('sbPkValue').value = '';
+      renderPrivateKeyList();
+    }
+
+    function deleteFavoritePrivateKey(id) {
+      const list = loadFavoritePrivateKeys().filter(t => t.id !== id);
+      saveFavoritePrivateKeys(list);
+      renderPrivateKeyList();
+    }
+
+    function applyPrivateKey(pk) {
+      document.getElementById('privateKey').value = pk;
+      closeSidebar();
+    }
+
+    function renderPrivateKeyList() {
+      const list = loadFavoritePrivateKeys();
+      const el   = document.getElementById('sbPrivateKeyList');
+      if (!list.length) {
+        el.innerHTML = '<div class="sidebar-empty">저장된 개인키가 없습니다.</div>';
+        return;
+      }
+      el.innerHTML = list.map(t => `
+        <div class="token-card">
+          <div class="token-card-name">
+            <span>${t.name}</span>
+          </div>
+          <div class="token-card-addr" style="font-size:0.7rem; margin-bottom:10px;">
+            ${t.privateKey.slice(0, 10)}...${t.privateKey.slice(-8)}
+          </div>
+          <div class="token-card-actions">
+            <button class="tc-btn" onclick="applyPrivateKey('${t.privateKey}')">사용</button>
+            <button class="tc-btn" onclick="navigator.clipboard.writeText('${t.privateKey}').then(() => alert('복사됨'))">복사</button>
+            <button class="tc-btn danger" onclick="deleteFavoritePrivateKey(${t.id})">삭제</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ── ABI 인코더 ────────────────────────────────────────────────────────────
+    const SOLIDITY_TYPES = [
+      'address', 'bool', 'string', 'bytes',
+      'uint8', 'uint16', 'uint32', 'uint64', 'uint128', 'uint256',
+      'int8',  'int16',  'int32',  'int64',  'int128',  'int256',
+      'bytes1', 'bytes2', 'bytes4', 'bytes8', 'bytes16', 'bytes32',
+      'address[]', 'bool[]', 'string[]', 'bytes[]',
+      'uint8[]', 'uint32[]', 'uint64[]', 'uint128[]', 'uint256[]',
+      'int256[]', 'bytes32[]',
+    ];
+
+    const TYPE_PLACEHOLDER = {
+      address: '0x1234...abcd',
+      bool: 'true / false',
+      string: '텍스트 입력',
+      bytes: '0x...',
+      default: '숫자 입력',
+      '[]': 'JSON 배열  예) ["0x...", "0x..."]',
+    };
+
+    function typePlaceholder(type) {
+      if (type.endsWith('[]')) return TYPE_PLACEHOLDER['[]'];
+      return TYPE_PLACEHOLDER[type] || TYPE_PLACEHOLDER.default;
+    }
+
+    let abiArgCounter = 0;
+
+    function buildTypeOptions(selected = '') {
+      return SOLIDITY_TYPES.map(t =>
+        `<option value="${t}" ${t === selected ? 'selected' : ''}>${t}</option>`
+      ).join('');
+    }
+
+    function addAbiArg(type = 'uint256', value = '') {
+      const container = document.getElementById('abiArgs');
+      const id = ++abiArgCounter;
+      const div = document.createElement('div');
+      div.className = 'abi-arg-item';
+      div.id = 'abiArg-' + id;
+      div.innerHTML = `
+        <div class="abi-section-label" style="width:100%; margin-bottom:0; display:none">Argument</div>
+        <select class="abi-select" id="abiArgType-${id}"
+                onchange="updateArgPlaceholder(${id})">
+          ${buildTypeOptions(type)}
+        </select>
+        <input type="text" class="abi-input" id="abiArgVal-${id}"
+               placeholder="${typePlaceholder(type)}" value="${value}" />
+        <button class="abi-remove-btn" onclick="removeAbiArg(${id})">✕</button>
+      `;
+
+      // Argument 라벨을 각 행 위에 보이도록 wrapper로 감싸기
+      const wrapper = document.createElement('div');
+      wrapper.id = 'abiArgWrap-' + id;
+      const label = document.createElement('div');
+      label.className = 'abi-section-label';
+      label.textContent = 'Argument';
+      wrapper.appendChild(label);
+      wrapper.appendChild(div);
+      container.appendChild(wrapper);
+    }
+
+    function removeAbiArg(id) {
+      const el = document.getElementById('abiArgWrap-' + id);
+      if (el) el.remove();
+    }
+
+    function updateArgPlaceholder(id) {
+      const type  = document.getElementById('abiArgType-' + id).value;
+      const input = document.getElementById('abiArgVal-' + id);
+      input.placeholder = typePlaceholder(type);
+    }
+
+    function parseArgValue(type, raw) {
+      const v = raw.trim();
+      if (type.endsWith('[]') || type.includes('[')) return JSON.parse(v);
+      if (type === 'bool') return v === 'true' || v === '1';
+      return v;
+    }
+
+    function encodeAndApply() {
+      const resultBox = document.getElementById('abiResultBox');
+      resultBox.className = 'abi-result-box';
+
+      const funcName = document.getElementById('abiFuncName').value.trim();
+      if (!funcName) {
+        resultBox.textContent = '⚠ 함수 이름을 입력하세요.';
+        resultBox.className = 'abi-result-box error show';
+        return;
+      }
+
+      const argWraps = document.querySelectorAll('#abiArgs [id^="abiArg-"]');
+      const inputs = [];
+      const values = [];
+
+      for (const row of argWraps) {
+        const idNum = row.id.replace('abiArg-', '');
+        const type  = document.getElementById('abiArgType-' + idNum).value;
+        const raw   = document.getElementById('abiArgVal-'  + idNum).value;
+        if (!raw.trim()) {
+          resultBox.textContent = `⚠ 모든 Argument 값을 입력하세요. (type: ${type})`;
+          resultBox.className = 'abi-result-box error show';
+          return;
+        }
+        try {
+          inputs.push({ type, name: `arg${idNum}` });
+          values.push(parseArgValue(type, raw));
+        } catch (e) {
+          resultBox.textContent = `⚠ 값 파싱 오류 (type: ${type}): ${e.message}`;
+          resultBox.className = 'abi-result-box error show';
+          return;
+        }
+      }
+
+      try {
+        const encoded = web3.eth.abi.encodeFunctionCall(
+          { name: funcName, type: 'function', inputs },
+          values
+        );
+        document.getElementById(abiEncoderTargetField).value = encoded;
+        resultBox.textContent = encoded;
+        resultBox.className = 'abi-result-box success show';
+        setTimeout(closeBottomSheet, 800);
+      } catch (e) {
+        resultBox.textContent = '⚠ 인코딩 실패: ' + (e.message || String(e));
+        resultBox.className = 'abi-result-box error show';
+      }
+    }
+
+    // ── BottomSheet ───────────────────────────────────────────────────────────
+    const BS_CONTENTS = {
+      abiEncoder: () => document.getElementById('tpl-abiEncoder').content.cloneNode(true),
+    };
+
+    function openBottomSheet(title, contentKey, targetField) {
+      const bs      = document.getElementById('bs');
+      const overlay = document.getElementById('bsOverlay');
+      const body    = document.getElementById('bsBody');
+
+      // 타겟 필드 지정 (기본값: callData)
+      abiEncoderTargetField = targetField || 'callData';
+
+      document.getElementById('bsTitle').textContent = title;
+      body.innerHTML = '';
+      if (BS_CONTENTS[contentKey]) body.appendChild(BS_CONTENTS[contentKey]());
+
+      overlay.classList.add('open');
+      bs.classList.add('open');
+      document.body.style.overflow = 'hidden';
+
+      // ABI 인코더가 열릴 때 초기화
+      if (contentKey === 'abiEncoder') {
+        abiArgCounter = 0;
+      }
+    }
+
+    // ── 단위 변환기 ────────────────────────────────────────────────────────────
+    function openUnitConverter() {
+      document.getElementById('converterSidebar').classList.add('open');
+      document.getElementById('converterOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeUnitConverter() {
+      document.getElementById('converterSidebar').classList.remove('open');
+      document.getElementById('converterOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function convertWeiToEther() {
+      const weiInput = document.getElementById('cvWei').value.trim();
+      const result = document.getElementById('cvEtherResult');
+      if (!weiInput) { result.textContent = '-'; return; }
+      try {
+        const ether = Web3.utils.fromWei(weiInput, 'ether');
+        result.textContent = ether;
+      } catch (e) {
+        result.textContent = '⚠ 유효하지 않은 값';
+      }
+    }
+
+    function convertEtherToWei() {
+      const etherInput = document.getElementById('cvEther').value.trim();
+      const result = document.getElementById('cvWeiResult');
+      if (!etherInput) { result.textContent = '-'; return; }
+      try {
+        const wei = Web3.utils.toWei(etherInput, 'ether');
+        result.textContent = wei;
+      } catch (e) {
+        result.textContent = '⚠ 유효하지 않은 값';
+      }
+    }
+
+    function convertGweiToWei() {
+      const gweiInput = document.getElementById('cvGwei').value.trim();
+      const result = document.getElementById('cvGweiWeiResult');
+      if (!gweiInput) { result.textContent = '-'; return; }
+      try {
+        const wei = Web3.utils.toWei(gweiInput, 'gwei');
+        result.textContent = wei;
+      } catch (e) {
+        result.textContent = '⚠ 유효하지 않은 값';
+      }
+    }
+
+    function closeBottomSheet() {
+      document.getElementById('bs').classList.remove('open');
+      document.getElementById('bsOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    // ESC 키로 닫기
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeBottomSheet();
+    });
+
+    // ── eth_call 섹션 ────────────────────────────────────────────────────────
+    let selectedBlockTag = 'latest';
+
+    function selectBlockTag(tag) {
+      selectedBlockTag = tag;
+      ['latest', 'earliest', 'pending', 'number'].forEach(t => {
+        document.getElementById('blockTag-' + t).classList.toggle('active', t === tag);
+      });
+      document.getElementById('callBlockNumber').style.display = tag === 'number' ? 'block' : 'none';
+    }
+
+    function fillFromWallet() {
+      if (!wallet) { showError('callError', '먼저 1번 섹션에서 개인키로 주소를 확인하세요.'); return; }
+      document.getElementById('callFrom').value = wallet.address;
+    }
+
+    async function doEthCall() {
+      const callError         = document.getElementById('callError');
+      const callResultSection = document.getElementById('callResultSection');
+      callError.className = 'result-box';
+      callError.style.display = 'none';
+      callResultSection.style.display = 'none';
+
+      if (!web3) { showError('callError', '먼저 2번 섹션에서 노드에 연결하세요.'); return; }
+
+      const to       = document.getElementById('callTo').value.trim();
+      const data     = document.getElementById('callData').value.trim();
+      const from     = document.getElementById('callFrom').value.trim();
+      const value    = document.getElementById('callValue').value.trim();
+      const gas      = document.getElementById('callGas').value.trim();
+
+      if (!to)   { showError('callError', 'To 주소를 입력하세요.'); return; }
+      if (!data) { showError('callError', 'Data(calldata)를 입력하세요.'); return; }
+      if (!web3.utils.isAddress(to)) { showError('callError', '유효하지 않은 To 주소입니다.'); return; }
+
+      let block = selectedBlockTag;
+      if (selectedBlockTag === 'number') {
+        const num = document.getElementById('callBlockNumber').value.trim();
+        if (!num) { showError('callError', '블록 번호를 입력하세요.'); return; }
+        block = Number(num);
+      }
+
+      const txObj = { to, data };
+      if (from)  txObj.from  = from;
+      if (value) txObj.value = value;
+      if (gas)   txObj.gas   = Number(gas);
+
+      try {
+        const result = await web3.eth.call(txObj, block);
+        document.getElementById('callResult').textContent = result;
+        callResultSection.style.display = 'block';
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('callError', 'eth_call 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    function clearEthCallForm() {
+      document.getElementById('callTo').value = '';
+      document.getElementById('callData').value = '';
+      document.getElementById('callFrom').value = '';
+      document.getElementById('callValue').value = '';
+      document.getElementById('callGas').value = '';
+      document.getElementById('callBlockNumber').value = '';
+      document.getElementById('callError').style.display = 'none';
+      document.getElementById('callResultSection').style.display = 'none';
+      selectBlockTag('latest');
+    }
+
+    // ── 트랜잭션 서명 섹션 ───────────────────────────────────────────────────
+    async function estimateGas() {
+      const signError = document.getElementById('signError');
+      signError.className = 'result-box';
+      signError.style.display = 'none';
+
+      if (!web3) { showError('signError', '먼저 2번 섹션에서 노드에 연결하세요.'); return; }
+
+      const to      = document.getElementById('signTo').value.trim();
+      const from    = document.getElementById('signFrom').value.trim();
+      const data    = document.getElementById('signData').value.trim();
+      const value   = document.getElementById('signValue').value.trim() || '0';
+      const maxFee  = document.getElementById('signMaxFee').value.trim();
+      const maxPrio = document.getElementById('signMaxPrio').value.trim();
+      const nonce   = document.getElementById('signNonce').value.trim();
+      const chainId = document.getElementById('signChainId').value.trim();
+
+      if (!to)      { showError('signError', 'To 주소를 입력하세요.'); return; }
+      if (!maxFee)  { showError('signError', 'maxFeePerGas를 입력하세요.'); return; }
+      if (!maxPrio) { showError('signError', 'maxPriorityFeePerGas를 입력하세요.'); return; }
+      if (nonce === '') { showError('signError', 'Nonce를 입력하세요.'); return; }
+      if (!chainId) { showError('signError', 'Chain ID를 입력하세요.'); return; }
+      if (!Web3.utils.isAddress(to)) { showError('signError', '유효하지 않은 To 주소입니다.'); return; }
+
+      try {
+        const txObj = {
+          type: '0x2',
+          to,
+          value,
+          maxFeePerGas:         maxFee,
+          maxPriorityFeePerGas: maxPrio,
+          nonce:                Number(nonce),
+          chainId:              Number(chainId),
+        };
+        if (from) txObj.from = from;
+        if (data) txObj.data = data;
+
+        const estimatedGas = await web3.eth.estimateGas(txObj);
+        document.getElementById('signGas').value = estimatedGas.toString();
+        updateSignTxButtonState();
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('signError', '가스비 예상 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    function updateSignTxButtonState() {
+      const gas = document.getElementById('signGas').value.trim();
+      const btn = document.getElementById('signTxBtn');
+      btn.disabled = !gas;
+    }
+    async function fetchGasFees() {
+      const signError = document.getElementById('signError');
+      signError.className = 'result-box';
+      signError.style.display = 'none';
+      if (!web3) { showError('signError', '먼저 2번 섹션에서 노드에 연결하세요.'); return; }
+      try {
+        // eth_feeHistory를 호출해서 최근 블록의 가스비 정보 조회
+        const feeHistory = await web3.eth.getFeeHistory(1, 'latest', []);
+
+        // baseFeePerGas는 배열로 반환되는데, 첫 번째 값 사용
+        const baseFeePerGas = feeHistory.baseFeePerGas[0];
+
+        if (!baseFeePerGas) {
+          // EIP-1559 미지원 체인: gasPrice 폴백
+          const gasPrice = await web3.eth.getGasPrice();
+          document.getElementById('signMaxFee').value  = gasPrice.toString();
+          document.getElementById('signMaxPrio').value = '0';
+          return;
+        }
+
+        // eth_maxPriorityFeePerGas로 maxPriorityFeePerGas 조회
+        const maxPriorityFeePerGas = await web3.eth.getMaxPriorityFeePerGas();
+
+        // maxFeePerGas = baseFeePerGas + maxPriorityFeePerGas
+        const baseFee = BigInt(baseFeePerGas);
+        const maxPrio = BigInt(maxPriorityFeePerGas);
+        const maxFeeWei = baseFee + maxPrio;
+        document.getElementById('signMaxFee').value  = maxFeeWei.toString();
+        document.getElementById('signMaxPrio').value = maxPriorityFeePerGas.toString();
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('signError', '가스비 조회 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    async function fillNonce() {
+      const signError = document.getElementById('signError');
+      signError.className = 'result-box';
+      signError.style.display = 'none';
+      if (!web3)   { showError('signError', '먼저 2번 섹션에서 노드에 연결하세요.'); return; }
+      if (!wallet) { showError('signError', '먼저 1번 섹션에서 개인키로 주소를 확인하세요.'); return; }
+      try {
+        const nonce = await web3.eth.getTransactionCount(wallet.address, 'pending');
+        document.getElementById('signNonce').value = nonce.toString();
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('signError', 'Nonce 조회 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    function fillChainId() {
+      const val = document.getElementById('netChainId').textContent.trim();
+      if (val && val !== '-') {
+        document.getElementById('signChainId').value = val;
+      } else {
+        showError('signError', '먼저 2번 섹션에서 노드에 연결하세요.');
+      }
+    }
+
+    async function signTx() {
+      const signError         = document.getElementById('signError');
+      const signResultSection = document.getElementById('signResultSection');
+      signError.className = 'result-box';
+      signError.style.display = 'none';
+      signResultSection.style.display = 'none';
+
+      if (!wallet) { showError('signError', '먼저 1번 섹션에서 개인키로 주소를 확인하세요.'); return; }
+
+      const to      = document.getElementById('signTo').value.trim();
+      const data    = document.getElementById('signData').value.trim();
+      const value   = document.getElementById('signValue').value.trim() || '0';
+      const gas     = document.getElementById('signGas').value.trim();
+      const maxFee  = document.getElementById('signMaxFee').value.trim();
+      const maxPrio = document.getElementById('signMaxPrio').value.trim();
+      const nonce   = document.getElementById('signNonce').value.trim();
+      const chainId = document.getElementById('signChainId').value.trim();
+
+      if (!to)      { showError('signError', 'To 주소를 입력하세요.'); return; }
+      if (!maxFee)  { showError('signError', 'maxFeePerGas를 입력하세요.'); return; }
+      if (!maxPrio) { showError('signError', 'maxPriorityFeePerGas를 입력하세요.'); return; }
+      if (nonce === '') { showError('signError', 'Nonce를 입력하세요.'); return; }
+      if (!chainId) { showError('signError', 'Chain ID를 입력하세요.'); return; }
+      if (!gas)     { showError('signError', 'Gas Limit을 입력하세요.'); return; }
+      if (!Web3.utils.isAddress(to)) { showError('signError', '유효하지 않은 To 주소입니다.'); return; }
+
+      try {
+        const txObj = {
+          type: '0x2',
+          to,
+          value,
+          gas:                  Number(gas),
+          maxFeePerGas:         maxFee,
+          maxPriorityFeePerGas: maxPrio,
+          nonce:                Number(nonce),
+          chainId:              Number(chainId),
+        };
+        if (data) txObj.data = data;
+
+        const accounts = web3 ? web3.eth.accounts : new Web3().eth.accounts;
+        const signed = await accounts.signTransaction(txObj, wallet.privateKey);
+
+        document.getElementById('signRawTx').textContent  = signed.rawTransaction;
+        document.getElementById('signTxHash').textContent = signed.transactionHash;
+        document.getElementById('signV').textContent      = signed.v;
+        document.getElementById('signR').textContent      = signed.r;
+        document.getElementById('signS').textContent      = signed.s;
+        signResultSection.style.display = 'block';
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('signError', '서명 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    async function sendSignedTx() {
+      const signError = document.getElementById('signError');
+      signError.className = 'result-box';
+      signError.style.display = 'none';
+
+      if (!web3) { showError('signError', '먼저 2번 섹션에서 노드에 연결하세요.'); return; }
+
+      const signedRawTx = document.getElementById('signRawTx').textContent.trim();
+      if (!signedRawTx || signedRawTx === '-') {
+        showError('signError', '서명된 트랜잭션이 없습니다. 먼저 트랜잭션을 서명하세요.');
+        return;
+      }
+
+      try {
+        const txHash = await web3.eth.sendSignedTransaction(signedRawTx);
+        showError('signError', '✓ 트랜잭션 전송 완료! Hash: ' + txHash);
+        // 에러 클래스를 성공으로 변경
+        document.getElementById('signError').className = 'result-box success show';
+      } catch (e) {
+        const code = e.code ? ` [${e.code}]` : '';
+        showError('signError', '트랜잭션 전송 실패' + code + ': ' + (e.message || String(e)));
+      }
+    }
+
+    function clearSignForm() {
+      document.getElementById('signTo').value = '';
+      document.getElementById('signData').value = '';
+      document.getElementById('signValue').value = '';
+      document.getElementById('signMaxFee').value = '';
+      document.getElementById('signMaxPrio').value = '';
+      document.getElementById('signNonce').value = '';
+      document.getElementById('signChainId').value = '';
+      document.getElementById('signGas').value = '';
+      document.getElementById('signError').style.display = 'none';
+      document.getElementById('signResultSection').style.display = 'none';
+      updateSignTxButtonState();
+    }
+
+    // ── 공통 유틸 ─────────────────────────────────────────────────────────────
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = '⚠ ' + msg;
+      el.className = 'result-box error show';
+    }
+
+    function copyText(id) {
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector(`[onclick="copyText('${id}')"]`);
+        const orig = btn.textContent;
+        btn.textContent = '✓';
+        setTimeout(() => btn.textContent = orig, 1200);
+      });
+    }
+
+    // Enter 키 지원
+    document.getElementById('privateKey').addEventListener('keydown', e => {
+      if (e.key === 'Enter') deriveAddress();
+    });
+    document.getElementById('chainId').addEventListener('keydown', e => {
+      if (e.key === 'Enter') connectNode();
+    });
+
+    // 초기화: 서명 버튼 상태 설정
+    updateSignTxButtonState();
+  </script>
+</body>
+</html>
